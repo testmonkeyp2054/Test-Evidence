@@ -1,0 +1,65 @@
+MANIFEST_VERSION=2
+#
+# TC_ID:     P1.008.F
+# Title:     Stateless restart – no in-memory state reliance (Windows)
+# Objective: Verify the Gateway resumes processing from external file state
+#            after a stop/start cycle with no in-memory state reliance and no
+#            manual recovery steps.
+
+# --- Identity ---
+TC_ID=P1.008.F
+DESCRIPTION=Stateless restart - no in-memory state reliance (Windows)
+PHASE_FOLDER=Phase1 Deployment Runtime Resilience
+TARGET_CLOUD=AWS
+TARGET_OS=Windows
+PROPERTIES_FILE=P1.008.F.pdrBatcher.properties
+
+# --- Arena prep ---
+STOP_SERVICE
+
+CLEAN_RELATIVE_DIR=Data|RECURSIVE
+CLEAN_RELATIVE_DIR=Holding|RECURSIVE
+CLEAN_RELATIVE_DIR=Error|RECURSIVE
+CLEAN_RELATIVE_DIR=Log|RECURSIVE
+
+REPAIR_LOCAL_DIRS
+
+DEPLOY_PROPERTIES
+DEPLOY_FILE=pdr_log4j.xml|/pdr/batcher/Lib/pdr_log4j.xml
+START_SERVICE
+PAUSE=3
+
+# --- Test execution: phase 1 - place file then forcefully kill ---
+WATCH_LOG_EVENT=init_complete_first|initialisation complete|120|FROM_START|WAIT:10:12
+
+CAPTURE_DIR_LISTING=/pdr/batcher/Data|01_before_kill
+
+PAUSE=10
+
+PLACE_FS_LOCAL=/pdr/batcher/Data/No_Transform/Input
+
+SET_LOG_OFFSET=pre_kill
+
+KILL_SERVICE=mid_cycle_kill|pdr/batcher/Data/No_Transform/Output in thread ID 1|60|FROM_NOW:0|WAIT:2:25
+
+CAPTURE_DIR_LISTING=/pdr/batcher/Data|02_after_kill
+
+# --- Test execution: phase 2 - restart and verify resumption from FS state ---
+PAUSE=5
+START_SERVICE
+PAUSE=3
+WATCH_LOG_EVENT=init_complete_second_start|Starting pdrBatcher v8.0|30|FROM_OFFSET:pre_kill|WAIT:2:15
+WATCH_LOG_EVENT=init_complete_second_done|initialisation complete|60|FROM_OFFSET:pre_kill|WAIT:5:12
+
+WATCH_LOG_EVENT=consumer_completed_resume|Completed processing of P1.008.F-Input|90|FROM_OFFSET:pre_kill|WAIT:5:18
+
+CAPTURE_DIR_LISTING=/pdr/batcher/Data|03_after_resume
+
+# --- Destination check ---
+WATCH_DEST_LOCAL_FS=/pdr/batcher/Data/No_Transform/Output|HASH
+
+# --- End-of-run ---
+STOP_SERVICE
+WATCH_LOG_EVENT=service_stopped|pdrBatcher stopped|120|FROM_NOW:10|WAIT:10:12
+
+CAPTURE_DIR=/pdr/batcher/Log/|RECURSIVE|logs_end_of_run

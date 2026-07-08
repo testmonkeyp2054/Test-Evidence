@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPathPattern": "/api/post.*",
+    "queryParameters": {
+      "apikey": {
+        "matches": ".+"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "status": "ok", "stub": "P2.072.A apikey-query-200", "received": "post" }
+  }
+}

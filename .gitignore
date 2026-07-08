@@ -1,0 +1,11 @@
+02 Input/
+03 Expected Output/
+04 Telemetry/
+*.log
+*.txt
+*.xml
+*.jar
+
+# Always keep the Config folder and everything inside it
+!**/01 Config/
+!**/01 Config/**

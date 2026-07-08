@@ -1,0 +1,109 @@
+# test-harness-manifest.config
+# Test Suite Framework v0.1 (see AEMO-P2054-TEST-SUITE-FRAMEWORK.md).
+#
+# Convention: singular keys (e.g. CLEAN_RELATIVE_DIR) repeat — one entry per
+# line — so individual entries can be commented-out with '#' for selective
+# disable. Plural keys (e.g. EVIDENCE_DIRS) would be comma-separated. This
+# manifest uses only singular form for the repeatable groups.
+#
+# Destination on operator's tree:
+#   C:\Users\rickm\Documents\work\AEMO Apr-June Q4 2026\Test Cases\
+#     Test_Evidence\Phase1 Deployment Runtime Resilience\P1.001.E\
+#       01 Config\test-harness-manifest.config
+
+MANIFEST_VERSION=1
+
+# --- Identity ---
+TC_ID=P1.001.E
+DESCRIPTION=Phase 1 Smoke Test
+PHASE_FOLDER=Phase1 Deployment Runtime Resilience
+TARGET_CLOUD=Azure
+TARGET_OS=Windows
+
+# --- Properties artefact ---
+# Local filename in 01 Config\. Renamed in flight (D9) to the canonical
+# filename declared by the systemd unit's -Dconfig= value (parsed by Tier 2
+# outer at pre-flight). For first slice the canonical name is
+# pdrBatcherTestDeployment.properties.
+PROPERTIES_FILE=P1.001.E.pdrBatcher.properties
+
+# --- Step 2 cleaning ---
+# CLEAN_RELATIVE_DIR — paths relative to $batcher_install_dir on the VM.
+# Folder contents wiped (find -mindepth 1 -delete); folder itself preserved.
+# Skipped with notice if the folder doesn't exist.
+#
+# Hard-protect: Lib/ is always refused (rollback artefact lives there during
+# the run; deleting would block recovery).
+# Notice path: Log/ is allowed but emits [CLEANED-WITH-NOTICE] in console
+# output and bucketed separately in JSON (RelativeDirsCleanedWithNotice).
+# Comment-out 'Log' below to preserve pdr.log + heartbeat across runs.
+CLEAN_RELATIVE_DIR=Data/No_Transform/Input
+CLEAN_RELATIVE_DIR=Data/No_Transform/Output
+CLEAN_RELATIVE_DIR=Holding
+CLEAN_RELATIVE_DIR=Error
+CLEAN_RELATIVE_DIR=Log
+
+# CLEAN_ABSOLUTE_FILE — exact absolute paths only (no globs, no directories).
+# Inner enforces a soft-guard blocklist: refuses any path under /etc /usr /bin
+# /sbin /boot /lib /lib64 /proc /sys, or under /var/log/ unless the path
+# itself is /pdr/* or /tmp/*. Refused entries are reported in the post-run
+# JSON as RefusedAbsoluteFiles and do NOT fail the run.
+# (none for this test case)
+
+# --- Step 4 health probe envelope ---
+# Init-log-line poll: $LOG_MAX_ATTEMPTS attempts, $LOG_DELAY_SECONDS each.
+# Total ceiling = product (= 120 s default, matches DeployFile inner).
+LOG_MAX_ATTEMPTS=12
+LOG_DELAY_SECONDS=10
+
+# --- Tier 1 Step 5 (Source action) ---
+# SOURCE_ACTION_TYPE selects the Source variant Tier 2 dispatches in Stage 6.
+# Strictly required; no default-when-missing. Supported values:
+#   local_fs_place -> Tier1-Source-LocalFsPlace.ps1 (this TC)
+#                     consumes SOURCE_DESTINATION_DIR.
+#   gcs_place      -> Tier1-Source-GcsPlace.ps1 (manual-placement stub)
+#                     consumes SOURCE_BUCKET (+ optional SOURCE_BUCKET_PREFIX).
+SOURCE_ACTION_TYPE=local_fs_place
+
+# Tier1-Source-LocalFsPlace.ps1 copies all top-level files from this TC's
+# 02 Input\ folder to the VM directory below. Subdirectories under 02 Input\
+# are warned and ignored. Empty 02 Input\ is a FAIL.
+SOURCE_DESTINATION_DIR=/pdr/batcher/Data/No_Transform/Input
+
+# --- Tier 1 Step 6 (pdr.log monitor) ---
+# LOG_WATCH_ORDERED      — TRUE: events must match in manifest line-order;
+#                          FALSE: events match in any order, all share a
+#                          single window of max(timeout). Defaults TRUE.
+# LOG_WATCH_POLL_INTERVAL_SEC — SSH tail-pull cadence. Default 2.
+# LOG_WATCH_EVENT (repeatable) — <label>|<pattern>|<timeout_seconds>
+#   <pattern> is a literal substring (not regex); .IndexOf in PS.
+#
+# Single-event chain for first-slice CONSUMER local-FS POLL: pdrBatcher's
+# canonical "Completed processing of <file> [N bytes, M ms] in thread X"
+# line confirms successful pickup -> processing -> dest-write end-to-end.
+# Source review confirmed substring stability across runs.
+LOG_WATCH_ORDERED=TRUE
+LOG_WATCH_POLL_INTERVAL_SEC=2
+LOG_WATCH_EVENT=consumer_completed|Completed processing of|60
+
+# --- Tier 1 Step 7 (Destination check: local_fs_watch) ---
+# Tier1-Dest-WatchLocalFsDir.ps1 polls DESTINATION_WATCH_DIR for each file
+# placed by Step 5 (matched by basename — CONSUMER mv preserves filename
+# for no-transform tests). Per-file timeout, settle window before hashing,
+# SHA256-compare against pre-flight hash from Step 5, scp pull-back to
+# 03 Output\<filename>.
+DESTINATION_WATCH_DIR=/pdr/batcher/Data/No_Transform/Output
+DESTINATION_TIMEOUT_SEC=60
+DESTINATION_POLL_INTERVAL_MS=2000
+DESTINATION_SETTLE_WINDOW_MS=2000
+
+# DESTINATION_VERIFY_HASH (default TRUE) — TRUE: SHA256 the dest file on the VM
+# and compare against the pre-flight hash from Step 5; PASS gate requires
+# arrival + hash match. FALSE: skip the SHA256 compute/compare entirely; PASS
+# gate becomes presence-at-dest (sudo stat returns size >= 0; zero-byte
+# arrivals are valid for translator outcomes such as FILTER excluding all
+# lines or TAIL past EOF) plus successful scp pull-back to 03 Output\.
+# Case-insensitive 'true'/'false'; any other value warns and defaults TRUE.
+# Resolved value is recorded in the Step 7 result object so closeout can show
+# which mode ran. Leaving this commented-out preserves the SHA256 default.
+DESTINATION_VERIFY_HASH=TRUE

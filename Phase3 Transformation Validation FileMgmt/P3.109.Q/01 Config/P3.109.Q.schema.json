@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "P3.109.Q Phase 2B strict schema",
+  "description": "Strict schema for P3.109.Q payload shape. Requires tc_id + stage + payload as strings; rejects any extra fields (additionalProperties: false).",
+  "type": "object",
+  "required": ["tc_id", "stage", "payload"],
+  "properties": {
+    "tc_id":   { "type": "string" },
+    "stage":   { "type": "string" },
+    "payload": { "type": "string" }
+  },
+  "additionalProperties": false
+}

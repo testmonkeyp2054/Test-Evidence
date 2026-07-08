@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPathPattern": ".*"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "status": "ok",
+      "stub": "P4.095.X mTLS accept (server cert validity 5 days)",
+      "received": "post-over-mtls"
+    }
+  }
+}

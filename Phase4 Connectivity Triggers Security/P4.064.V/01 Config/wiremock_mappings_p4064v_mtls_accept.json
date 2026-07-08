@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPathPattern": ".*"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "status": "ok",
+      "stub": "P4.064.V mTLS accept (would-be 200 if handshake succeeded)",
+      "received": "post-over-mtls"
+    }
+  }
+}

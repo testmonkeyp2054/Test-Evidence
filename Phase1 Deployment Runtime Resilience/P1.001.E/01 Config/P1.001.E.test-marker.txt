@@ -1,0 +1,4 @@
+P1.001.E smoke-test marker file.
+Deployed via DEPLOY_FILE handler to /pdr/batcher/smoke-marker.txt.
+Presence at the destination proves DEPLOY_FILE end-to-end (Copy-Item +
+parent-dir creation + byte-size verify).

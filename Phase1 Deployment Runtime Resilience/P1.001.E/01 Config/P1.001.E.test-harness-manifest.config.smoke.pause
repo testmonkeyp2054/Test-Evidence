@@ -1,0 +1,22 @@
+# test-harness-manifest.config (v2)
+# Manifest schema v2 (locked 2026-05-07): flat key=value per line, file order
+# = execution order, registered keys are actions, others are variables.
+# Driven by Run-TestCases.ps1; see Run-TestCases.ps1 header for full model.
+
+MANIFEST_VERSION=2
+
+# ---------------------------------------------------------------
+# Identity (variables)
+# ---------------------------------------------------------------
+TC_ID=P1.001.E
+DESCRIPTION=Phase 1 Smoke Test
+PHASE_FOLDER=Phase1 Deployment Runtime Resilience
+TARGET_CLOUD=Azure
+TARGET_OS=Windows
+PROPERTIES_FILE=P1.001.E.pdrBatcher.properties
+
+# ---------------------------------------------------------------
+# Action: Pause
+# ---------------------------------------------------------------
+
+Pause=30

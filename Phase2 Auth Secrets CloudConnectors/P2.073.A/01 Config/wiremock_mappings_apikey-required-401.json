@@ -1,0 +1,31 @@
+{
+  "mappings": [
+    {
+      "request": {
+        "method": "POST",
+        "urlPathPattern": ".*",
+        "headers": {
+          "X-Api-Key": {
+            "matches": ".+"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "status": "ok", "stub": "apikey-required-200" }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "urlPathPattern": ".*"
+      },
+      "response": {
+        "status": 401,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "status": "unauthorized", "stub": "apikey-required-401", "reason": "X-Api-Key header missing or empty" }
+      }
+    }
+  ]
+}

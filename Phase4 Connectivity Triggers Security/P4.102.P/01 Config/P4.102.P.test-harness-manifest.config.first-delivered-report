@@ -1,0 +1,57 @@
+MANIFEST_VERSION=2
+#
+# TC_ID:     P4.102.P
+# Title:     Inbound detection – cloud/object source (SYNCHRONISE create+update)
+# Objective: Verify the Gateway detects both newly added and modified objects in
+#            a cloud source between polling cycles when configured in
+#            SYNCHRONISE create+update mode.
+
+# --- Identity ---
+TC_ID=P4.102.P
+DESCRIPTION=Inbound detection - cloud/object source (SYNCHRONISE create+update)
+PHASE_FOLDER=Phase4 Connectivity Triggers Security
+TARGET_CLOUD=Azure
+TARGET_OS=Windows
+PROPERTIES_FILE=P4.102.P.pdrBatcher.properties
+
+# --- Arena prep ---
+STOP_SERVICE
+
+CLEAN_RELATIVE_DIR=Data|RECURSIVE
+CLEAN_RELATIVE_DIR=Holding|RECURSIVE
+CLEAN_RELATIVE_DIR=Error|RECURSIVE
+CLEAN_RELATIVE_DIR=Log|RECURSIVE
+
+REPAIR_LOCAL_DIRS
+
+CLEAN_BLOB_AZURE=p2054-storage-container/pdr
+
+DEPLOY_PROPERTIES
+DEPLOY_FILE=pdr_log4j.xml|/pdr/batcher/Lib/pdr_log4j.xml
+START_SERVICE
+PAUSE=3
+
+WATCH_LOG_EVENT=init_complete|initialisation complete|300|FROM_START|WAIT:10:12
+
+WATCH_LOG_EVENT=vault_retrieved|Successfully extracted secret [P2054-VM-SAS-Token]|60|FROM_START|WAIT:5:12
+
+# --- Phase A: place File-1 to blob (CREATE event between polls) ---
+PLACE_BLOB_AZURE=p2054-storage-container/pdr|P4.102.P-Input-File.txt
+
+WATCH_LOG_EVENT=detect_create_file1|[SYNCHRONISE_1] au.com.aemo.Pdr.Batcher.Processor.pdrBatcherHandlerBase - Completed processing of P4.102.P-Input-File.txt|60|FROM_NOW:0|WAIT:5:12
+
+# --- Phase B: place File-2 to blob (CREATE event between polls) ---
+PLACE_BLOB_AZURE=p2054-storage-container/pdr|P4.102.P-Input-File-2.txt
+
+WATCH_LOG_EVENT=detect_create_file2|[SYNCHRONISE_1] au.com.aemo.Pdr.Batcher.Processor.pdrBatcherHandlerBase - Completed processing of P4.102.P-Input-File-2.txt|60|FROM_NOW:0|WAIT:5:12
+
+# --- Destination check (both files arrived byte-exact) ---
+WATCH_DEST_LOCAL_FS=/pdr/batcher/Data/Cloud/Output|HASH
+
+# --- End-of-run ---
+STOP_SERVICE
+WATCH_LOG_EVENT=service_stopped|pdrBatcher stopped|300|FROM_NOW:10|WAIT:10:12
+
+CATCH_LOG_EVENT=no_sas_leak|?sv=2025|10|FROM_START|NO_WAIT
+CATCH_LOG_EVENT=no_errors|ERROR |10|FROM_START|NO_WAIT
+CAPTURE_DIR=/pdr/batcher/Log/|RECURSIVE|logs_end_of_run
